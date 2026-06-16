@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinOps — Conciliación de medios de pago</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f7f7f5;
+    --bg-tertiary: #f0ede8;
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --text-faint: #9e9e9e;
+    --border: rgba(0,0,0,0.10);
+    --border-md: rgba(0,0,0,0.18);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --blue-bg: #E6F1FB; --blue-text: #185FA5; --blue-mid: #378ADD;
+    --green-bg: #EAF3DE; --green-text: #3B6D11;
+    --amber-bg: #FAEEDA; --amber-text: #854F0B;
+    --red-bg: #FCEBEB; --red-text: #A32D2D;
+    --teal-bg: #E1F5EE; --teal-text: #0F6E56;
+    --coral-bg: #FAECE7; --coral-text: #993C1D;
+    --pink-bg: #FBEAF0; --pink-text: #993556;
+    --sidebar-w: 210px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg);
+    border-right: 0.5px solid var(--border-md);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .sidebar-logo {
+    padding: 18px 16px 16px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .logo-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .logo-mark .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--blue-mid);
+  }
+  .logo-sub { font-size: 11px; color: var(--text-faint); margin-top: 3px; }
+
+  .nav-section {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-faint);
+    padding: 14px 16px 4px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-radius: 0;
+    transition: background 0.1s, color 0.1s;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--bg-secondary); color: var(--text); }
+  .nav-item.active {
+    background: var(--blue-bg);
+    color: var(--blue-text);
+    font-weight: 500;
+  }
+  .nav-item i { font-size: 16px; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--red-bg);
+    color: var(--red-text);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  .client-pill {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 16px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .client-pill:hover { background: var(--bg-secondary); }
+  .client-pill.active { color: var(--text); font-weight: 500; }
+  .client-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border-md);
+    padding: 11px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 15px; font-weight: 500; }
+  .topbar-sub { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+
+  .period-select { display: flex; gap: 3px; }
+  .period-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius);
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.1s;
+    font-family: inherit;
+  }
+  .period-btn:hover { background: var(--bg-secondary); }
+  .period-btn.active {
+    background: var(--blue-bg);
+    color: var(--blue-text);
+    border-color: transparent;
+    font-weight: 500;
+  }
+
+  .content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* METRICS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .metric-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .metric-label { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
+  .metric-value { font-size: 20px; font-weight: 500; line-height: 1.1; }
+  .metric-sub { font-size: 11px; margin-top: 4px; }
+  .ok { color: #3B6D11; } .warn { color: #854F0B; } .bad { color: #A32D2D; }
+
+  /* CARDS */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title i { font-size: 16px; color: var(--text-muted); }
+
+  /* TWO-COL GRID */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* PROGRESS */
+  .prog-wrap { height: 5px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; margin: 4px 0 10px; }
+  .prog-bar { height: 100%; border-radius: 3px; transition: width 0.4s; }
+
+  /* SOURCE ROW */
+  .source-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .source-row:last-child { border-bottom: none; }
+  .source-logo {
+    width: 32px; height: 32px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+  }
+  .source-name { font-size: 13px; font-weight: 500; }
+  .source-detail { font-size: 11px; color: var(--text-muted); }
+  .source-amount { text-align: right; margin-left: auto; flex-shrink: 0; }
+  .source-total { font-size: 13px; font-weight: 500; }
+  .source-fee { font-size: 11px; color: var(--text-muted); }
+
+  /* ALERTS */
+  .alert-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .alert-row:last-child { border-bottom: none; }
+  .alert-row:hover { background: var(--bg-secondary); }
+  .alert-icon {
+    width: 30px; height: 30px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0; margin-top: 1px;
+  }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-title { font-size: 13px; font-weight: 500; }
+  .alert-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+  .alert-meta { font-size: 11px; color: var(--text-faint); margin-top: 3px; }
+  .alert-amount { font-size: 13px; font-weight: 500; white-space: nowrap; flex-shrink: 0; text-align: right; }
+
+  /* TABLE */
+  .rtable { width: 100%; border-collapse: collapse; }
+  .rtable th {
+    font-size: 11px; font-weight: 500; color: var(--text-muted);
+    text-align: left; padding: 8px 14px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--bg-secondary);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .rtable td { font-size: 13px; padding: 9px 14px; border-bottom: 0.5px solid var(--border); }
+  .rtable tr:last-child td { border-bottom: none; }
+  .rtable tr:hover td { background: var(--bg-secondary); }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 500;
+  }
+  .badge-ok { background: var(--green-bg); color: var(--green-text); }
+  .badge-warn { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-bad { background: var(--red-bg); color: var(--red-text); }
+  .badge-info { background: var(--blue-bg); color: var(--blue-text); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px; border-radius: var(--radius);
+    font-size: 12px; font-family: inherit; cursor: pointer;
+    transition: opacity 0.1s, background 0.1s;
+    border: none;
+  }
+  .btn-primary { background: var(--blue-bg); color: var(--blue-text); font-weight: 500; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 0.5px solid var(--border-md); }
+  .btn-ghost:hover { background: var(--bg-secondary); }
+  .btn i { font-size: 14px; }
+
+  /* TABS */
+  .tab-bar {
+    display: flex; border-bottom: 0.5px solid var(--border);
+    padding: 0 16px; overflow-x: auto;
+  }
+  .tab {
+    padding: 9px 13px; font-size: 12px; cursor: pointer;
+    color: var(--text-muted); border-bottom: 2px solid transparent;
+    margin-bottom: -0.5px; white-space: nowrap; user-select: none;
+    transition: color 0.1s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--blue-text); border-bottom-color: var(--blue-mid); font-weight: 500; }
+
+  /* UPLOAD */
+  .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 16px; }
+  .upload-zone {
+    border: 1.5px dashed var(--border-md);
+    border-radius: var(--radius);
+    padding: 22px 16px; text-align: center; cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .upload-zone:hover { background: var(--bg-secondary); border-color: var(--blue-mid); }
+  .upload-zone.done { border-color: #3B6D11; background: var(--green-bg); border-style: solid; }
+  .upload-zone i { font-size: 26px; color: var(--text-faint); display: block; margin-bottom: 7px; }
+  .upload-zone.done i { color: var(--green-text); }
+  .upload-zone .uz-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .upload-zone .uz-sub { font-size: 11px; color: var(--text-faint); }
+  .upload-zone.done .uz-sub { color: var(--green-text); }
+
+  /* STEP FLOW */
+  .step-flow { display: flex; align-items: center; padding: 14px 16px 10px; }
+  .step-node { text-align: center; flex: 1; }
+  .step-circle {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 5px; font-size: 15px;
+  }
+  .step-circle.done { background: var(--green-bg); color: var(--green-text); }
+  .step-circle.active-step { background: var(--blue-bg); color: var(--blue-text); }
+  .step-circle.pending { background: var(--bg-secondary); color: var(--text-faint); }
+  .step-label { font-size: 11px; color: var(--text-muted); }
+  .step-arrow { color: var(--text-faint); font-size: 13px; flex-shrink: 0; padding: 0 4px; }
+
+  /* UPLOAD STATUS BAR */
+  #upload-status {
+    margin: 0 16px 16px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    display: none;
+  }
+
+  /* REPORT */
+  .report-section-title {
+    font-size: 13px; font-weight: 500;
+    border-bottom: 0.5px solid var(--border);
+    padding-bottom: 8px; margin-bottom: 12px;
+  }
+  .action-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius); margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .action-item i { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+  /* CHART BARS (mini) */
+  .mini-chart { display: flex; align-items: flex-end; gap: 3px; height: 44px; padding: 0 16px 12px; }
+  .mini-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 4px; }
+
+  /* TOPBAR ACTIONS */
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark"><div class="dot"></div>FinOps</div>
+      <div class="logo-sub">Conciliación de medios de pago</div>
+    </div>
+
+    <div class="nav-section">Menú</div>
+    <div class="nav-item active" onclick="showView('dashboard',this)">
+      <i class="ti ti-layout-dashboard"></i> Dashboard
+    </div>
+    <div class="nav-item" onclick="showView('upload',this)">
+      <i class="ti ti-upload"></i> Cargar archivos
+    </div>
+    <div class="nav-item" onclick="showView('alerts',this)">
+      <i class="ti ti-bell"></i> Alertas
+      <span class="nav-badge" id="alert-badge">5</span>
+    </div>
+    <div class="nav-item" onclick="showView('recon',this)">
+      <i class="ti ti-table"></i> Conciliación
+    </div>
+    <div class="nav-item" onclick="showView('report',this)">
+      <i class="ti ti-file-analytics"></i> Reporte ejecutivo
+    </div>
+
+    <div class="nav-section" style="margin-top:6px">Clientes</div>
+    <div class="client-pill active" onclick="selectClient(this,'La Parrilla SRL','Mayo 2025 · Conciliación automática activa')">
+      <div class="client-dot" style="background:#378ADD"></div> La Parrilla SRL
+    </div>
+    <div class="client-pill" onclick="selectClient(this,'Café del Centro','Mayo 2025 · Última conciliación hace 2 días')">
+      <div class="client-dot" style="background:#1D9E75"></div> Café del Centro
+    </div>
+    <div class="client-pill" onclick="selectClient(this,'Ropa &amp; Style','Mayo 2025 · Pendiente de archivos')">
+      <div class="client-dot" style="background:#D85A30"></div> Ropa &amp; Style
+    </div>
+    <div class="client-pill" onclick="selectClient(this,'Supermercado Norte','Mayo 2025 · Conciliación automática activa')">
+      <div class="client-dot" style="background:#D4537E"></div> Supermercado Norte
+    </div>
+    <div class="client-pill" onclick="selectClient(this,'Farmacia Salud','Mayo 2025 · Sin inconsistencias')">
+      <div class="client-dot" style="background:#BA7517"></div> Farmacia Salud
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">La Parrilla SRL</div>
+        <div class="topbar-sub" id="topbar-sub">Mayo 2025 · Conciliación automática activa</div>
+      </div>
+      <div class="topbar-actions">
+        <div class="period-select">
+          <button class="period-btn" onclick="setPeriod(this)">Abr</button>
+          <button class="period-btn active" onclick="setPeriod(this)">May</button>
+          <button class="period-btn" onclick="setPeriod(this)">Jun</button>
+        </div>
+        <button class="btn btn-ghost"><i class="ti ti-download"></i> Exportar</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div class="view active" id="view-dashboard">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Ventas digitales</div>
+            <div class="metric-value">$10.420.600</div>
+            <div class="metric-sub ok"><i class="ti ti-trending-up" style="font-size:11px"></i> +8% vs abril</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Acreditado</div>
+            <div class="metric-value">$10.214.800</div>
+            <div class="metric-sub warn">$205.800 pendiente</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Inconsistencias</div>
+            <div class="metric-value bad">5</div>
+            <div class="metric-sub bad">$87.400 en riesgo</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Comisiones totales</div>
+            <div class="metric-value">$418.300</div>
+            <div class="metric-sub ok">3 plataformas auditadas</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="ti ti-chart-bar"></i> Ventas por medio de pago</div>
+            </div>
+            <div style="padding:12px 16px 4px">
+              <div class="source-row" style="padding-left:0;padding-right:0">
+                <div class="source-logo" style="background:#E6F1FB;color:#185FA5">MP</div>
+                <div>
+                  <div class="source-name">Mercado Pago</div>
+                  <div class="source-detail">QR + Links · 3.49% pactado</div>
+                </div>
+                <div class="source-amount">
+                  <div class="source-total">$4.820.000</div>
+                  <div class="source-fee bad">⚠ comisión incorrecta</div>
+                </div>
+              </div>
+              <div class="prog-wrap"><div class="prog-bar" style="width:46%;background:#378ADD"></div></div>
+
+              <div class="source-row" style="padding-left:0;padding-right:0">
+                <div class="source-logo" style="background:#E1F5EE;color:#0F6E56">PW</div>
+                <div>
+                  <div class="source-name">Payway (POS)</div>
+                  <div class="source-detail">Tarjetas · 2.9% comisión</div>
+                </div>
+                <div class="source-amount">
+                  <div class="source-total">$3.140.000</div>
+                  <div class="source-fee ok">Ok</div>
+                </div>
+              </div>
+              <div class="prog-wrap"><div class="prog-bar" style="width:30%;background:#1D9E75"></div></div>
+
+              <div class="source-row" style="padding-left:0;padding-right:0">
+                <div class="source-logo" style="background:#FAECE7;color:#993C1D">PY</div>
+                <div>
+                  <div class="source-name">Pedidos Ya</div>
+                  <div class="source-detail">Delivery · 17% comisión</div>
+                </div>
+                <div class="source-amount">
+                  <div class="source-total">$1.680.000</div>
+                  <div class="source-fee ok">Ok</div>
+                </div>
+              </div>
+              <div class="prog-wrap"><div class="prog-bar" style="width:16%;background:#D85A30"></div></div>
+
+              <div class="source-row" style="padding-left:0;padding-right:0;border-bottom:none">
+                <div class="source-logo" style="background:#FBEAF0;color:#993556">Rp</div>
+                <div>
+                  <div class="source-name">Rappi</div>
+                  <div class="source-detail">Delivery · 18% comisión</div>
+                </div>
+                <div class="source-amount">
+                  <div class="source-total">$780.600</div>
+                  <div class="source-fee ok">Ok</div>
+                </div>
+              </div>
+              <div class="prog-wrap"><div class="prog-bar" style="width:8%;background:#D4537E"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="ti ti-alert-triangle"></i> Alertas detectadas</div>
+              <button class="btn btn-primary" onclick="showView('alerts',document.querySelectorAll('.nav-item')[2])">
+                <i class="ti ti-arrow-right"></i> Ver todas
+              </button>
+            </div>
+            <div>
+              <div class="alert-row" onclick="showView('alerts',document.querySelectorAll('.nav-item')[2])">
+                <div class="alert-icon" style="background:#FCEBEB;color:#A32D2D"><i class="ti ti-receipt-off"></i></div>
+                <div class="alert-body">
+                  <div class="alert-title">Comisión incorrecta — Mercado Pago</div>
+                  <div class="alert-desc">Aplicó 3.99% cuando el contrato establece 3.49%</div>
+                  <div class="alert-meta">3 transacciones afectadas en mayo</div>
+                </div>
+                <div class="alert-amount bad">-$41.200</div>
+              </div>
+              <div class="alert-row" onclick="showView('alerts',document.querySelectorAll('.nav-item')[2])">
+                <div class="alert-icon" style="background:#FAEEDA;color:#854F0B"><i class="ti ti-clock"></i></div>
+                <div class="alert-body">
+                  <div class="alert-title">Acreditación fuera de plazo</div>
+                  <div class="alert-desc">QR del 3/5 acreditó el 8/5 (plazo pactado: 1 día hábil)</div>
+                  <div class="alert-meta">Payway · ref. #8847231</div>
+                </div>
+                <div class="alert-amount warn">$18.600</div>
+              </div>
+              <div class="alert-row" onclick="showView('alerts',document.querySelectorAll('.nav-item')[2])">
+                <div class="alert-icon" style="background:#FCEBEB;color:#A32D2D"><i class="ti ti-building-bank"></i></div>
+                <div class="alert-body">
+                  <div class="alert-title">Retención IIBB sin comprobante</div>
+                  <div class="alert-desc">Descuento sin emisión del certificado correspondiente</div>
+                  <div class="alert-meta">Banco Nación · 12/05/2025</div>
+                </div>
+                <div class="alert-amount bad">-$27.600</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== UPLOAD ===== -->
+      <div class="view" id="view-upload">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-upload"></i> Cargar archivos de <span id="upload-client-name" style="color:#185FA5;margin-left:4px">La Parrilla SRL</span></div>
+          </div>
+          <div class="step-flow" id="step-flow">
+            <div class="step-node">
+              <div class="step-circle active-step" id="step1"><i class="ti ti-upload"></i></div>
+              <div class="step-label">Subir archivos</div>
+            </div>
+            <div class="step-arrow"><i class="ti ti-chevron-right"></i></div>
+            <div class="step-node">
+              <div class="step-circle pending" id="step2"><i class="ti ti-wand"></i></div>
+              <div class="step-label">Normalización</div>
+            </div>
+            <div class="step-arrow"><i class="ti ti-chevron-right"></i></div>
+            <div class="step-node">
+              <div class="step-circle pending" id="step3"><i class="ti ti-git-merge"></i></div>
+              <div class="step-label">Conciliación</div>
+            </div>
+            <div class="step-arrow"><i class="ti ti-chevron-right"></i></div>
+            <div class="step-node">
+              <div class="step-circle pending" id="step4"><i class="ti ti-check"></i></div>
+              <div class="step-label">Reporte listo</div>
+            </div>
+          </div>
+
+          <div class="upload-grid">
+            <div class="upload-zone" id="uz-mp" onclick="simulateUpload('mp','uz-mp','Mercado Pago','847 registros procesados')">
+              <i class="ti ti-file-spreadsheet"></i>
+              <div class="uz-title">Mercado Pago</div>
+              <div class="uz-sub">Arrastrá el CSV de liquidaciones</div>
+            </div>
+            <div class="upload-zone" id="uz-pw" onclick="simulateUpload('pw','uz-pw','Payway / POS','1.204 transacciones')">
+              <i class="ti ti-file-spreadsheet"></i>
+              <div class="uz-title">Payway / POS</div>
+              <div class="uz-sub">Extracto de acreditaciones</div>
+            </div>
+            <div class="upload-zone" id="uz-del" onclick="simulateUpload('del','uz-del','Pedidos Ya / Rappi','322 liquidaciones de delivery')">
+              <i class="ti ti-file-text"></i>
+              <div class="uz-title">Pedidos Ya / Rappi</div>
+              <div class="uz-sub">PDF de liquidación de delivery</div>
+            </div>
+            <div class="upload-zone" id="uz-bco" onclick="simulateUpload('bco','uz-bco','Extracto bancario','89 movimientos importados')">
+              <i class="ti ti-building-bank"></i>
+              <div class="uz-title">Extracto bancario</div>
+              <div class="uz-sub">XLS o PDF del banco</div>
+            </div>
+          </div>
+
+          <div id="upload-status"></div>
+        </div>
+      </div>
+
+      <!-- ===== ALERTS ===== -->
+      <div class="view" id="view-alerts">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-alert-triangle"></i> Inconsistencias detectadas — Mayo 2025</div>
+            <span style="font-size:12px;color:var(--text-muted)">5 alertas · $87.400 en riesgo</span>
+          </div>
+          <div>
+            <div class="alert-row">
+              <div class="alert-icon" style="background:#FCEBEB;color:#A32D2D"><i class="ti ti-receipt-off"></i></div>
+              <div class="alert-body">
+                <div class="alert-title">Comisión aplicada vs. pactada — Mercado Pago</div>
+                <div class="alert-desc">Se aplicó 3.99% sobre cuotas sin interés. El contrato establece 3.49%. Diferencia en 3 liquidaciones de mayo.</div>
+                <div class="alert-meta">Períodos: 5/5, 12/5, 19/5 · Sugerencia: reclamar diferencial a Mercado Pago</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:500;color:#A32D2D">-$41.200</div>
+                <div style="margin-top:5px"><span class="badge badge-bad">Accionable</span></div>
+              </div>
+            </div>
+            <div class="alert-row">
+              <div class="alert-icon" style="background:#FCEBEB;color:#A32D2D"><i class="ti ti-building-bank"></i></div>
+              <div class="alert-body">
+                <div class="alert-title">Retención IIBB sin comprobante — Banco Nación</div>
+                <div class="alert-desc">El adquirente descontó $27.600 de retención de IIBB sin emitir el comprobante. No computable como pago a cuenta en DDJJ.</div>
+                <div class="alert-meta">12/05/2025 · CBU ...4821 · Sugerencia: solicitar certificado al banco</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:500;color:#A32D2D">-$27.600</div>
+                <div style="margin-top:5px"><span class="badge badge-bad">Impositivo</span></div>
+              </div>
+            </div>
+            <div class="alert-row">
+              <div class="alert-icon" style="background:#FAEEDA;color:#854F0B"><i class="ti ti-clock"></i></div>
+              <div class="alert-body">
+                <div class="alert-title">Acreditación fuera de plazo — Payway</div>
+                <div class="alert-desc">Transacción QR del 3/5 ($18.600) se acreditó el 8/5. El contrato establece 1 día hábil. Demora de 3 días hábiles.</div>
+                <div class="alert-meta">Referencia Payway #8847231 · Sugerencia: registrar y acumular para reclamo</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:500;color:#854F0B">$18.600</div>
+                <div style="margin-top:5px"><span class="badge badge-warn">Plazo</span></div>
+              </div>
+            </div>
+            <div class="alert-row">
+              <div class="alert-icon" style="background:#FAEEDA;color:#854F0B"><i class="ti ti-refresh"></i></div>
+              <div class="alert-body">
+                <div class="alert-title">Contracargo no reflejado — Rappi</div>
+                <div class="alert-desc">Devolución registrada en el panel de Rappi ($9.800) no aparece como débito en el extracto bancario de mayo.</div>
+                <div class="alert-meta">Panel Rappi ID #C-2209 · Sugerencia: verificar en extracto de junio</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:500;color:#854F0B">$9.800</div>
+                <div style="margin-top:5px"><span class="badge badge-warn">Devolución</span></div>
+              </div>
+            </div>
+            <div class="alert-row">
+              <div class="alert-icon" style="background:#E6F1FB;color:#185FA5"><i class="ti ti-copy"></i></div>
+              <div class="alert-body">
+                <div class="alert-title">Posible liquidación duplicada — Mercado Pago</div>
+                <div class="alert-desc">La liquidación del período 28/4–4/5 aparece en los reportes de abril y mayo. Diferencia positiva ficticia de $11.400.</div>
+                <div class="alert-meta">Liquidación ID #L-48822 · Sugerencia: excluir del período actual</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:500;color:#185FA5">$11.400</div>
+                <div style="margin-top:5px"><span class="badge badge-info">Duplicado</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== CONCILIACIÓN ===== -->
+      <div class="view" id="view-recon">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-table"></i> Conciliación detallada — Mayo 2025</div>
+            <button class="btn btn-ghost" onclick="showView('report',document.querySelectorAll('.nav-item')[4])">
+              <i class="ti ti-file-analytics"></i> Ver reporte
+            </button>
+          </div>
+          <div class="tab-bar">
+            <div class="tab active" onclick="this.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Todas las fuentes</div>
+            <div class="tab" onclick="this.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Mercado Pago</div>
+            <div class="tab" onclick="this.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Payway</div>
+            <div class="tab" onclick="this.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Delivery</div>
+            <div class="tab" onclick="this.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Banco</div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="rtable">
+              <thead>
+                <tr>
+                  <th>Fecha</th><th>Medio de pago</th><th>Monto vendido</th>
+                  <th>Comisión</th><th>Neto esperado</th><th>Acreditado</th>
+                  <th>Diferencia</th><th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>05/05</td><td>Mercado Pago</td><td>$420.000</td><td>$16.800</td><td>$403.200</td><td>$388.540</td><td style="color:#A32D2D;font-weight:500">-$14.660</td><td><span class="badge badge-bad">Diferencia</span></td></tr>
+                <tr><td>07/05</td><td>Payway POS</td><td>$318.000</td><td>$9.220</td><td>$308.780</td><td>$308.780</td><td style="color:#3B6D11">$0</td><td><span class="badge badge-ok">Ok</span></td></tr>
+                <tr><td>10/05</td><td>Pedidos Ya</td><td>$89.000</td><td>$15.130</td><td>$73.870</td><td>$73.870</td><td style="color:#3B6D11">$0</td><td><span class="badge badge-ok">Ok</span></td></tr>
+                <tr><td>12/05</td><td>Mercado Pago</td><td>$512.000</td><td>$20.480</td><td>$491.520</td><td>$481.920</td><td style="color:#A32D2D;font-weight:500">-$9.600</td><td><span class="badge badge-bad">Diferencia</span></td></tr>
+                <tr><td>14/05</td><td>Payway POS</td><td>$290.000</td><td>$8.410</td><td>$281.590</td><td>$281.590</td><td style="color:#3B6D11">$0</td><td><span class="badge badge-ok">Ok</span></td></tr>
+                <tr><td>17/05</td><td>Rappi</td><td>$62.000</td><td>$11.160</td><td>$50.840</td><td>$50.840</td><td style="color:#3B6D11">$0</td><td><span class="badge badge-ok">Ok</span></td></tr>
+                <tr><td>19/05</td><td>Mercado Pago</td><td>$680.000</td><td>$27.200</td><td>$652.800</td><td>$635.900</td><td style="color:#A32D2D;font-weight:500">-$16.900</td><td><span class="badge badge-bad">Diferencia</span></td></tr>
+                <tr><td>21/05</td><td>Payway POS</td><td>$415.000</td><td>$12.035</td><td>$402.965</td><td>$402.965</td><td style="color:#3B6D11">$0</td><td><span class="badge badge-ok">Ok</span></td></tr>
+                <tr><td>24/05</td><td>Banco Nación</td><td>—</td><td>—</td><td>—</td><td style="color:#A32D2D">-$27.600</td><td style="color:#A32D2D">Ret. IIBB</td><td><span class="badge badge-bad">Sin comp.</span></td></tr>
+                <tr><td>26/05</td><td>Pedidos Ya</td><td>$104.000</td><td>$17.680</td><td>$86.320</td><td>$86.320</td><td style="color:#3B6D11">$0</td><td><span class="badge badge-ok">Ok</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== REPORTE ===== -->
+      <div class="view" id="view-report">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-file-analytics"></i> Reporte ejecutivo — Mayo 2025</div>
+            <button class="btn btn-primary"><i class="ti ti-download"></i> Descargar PDF</button>
+          </div>
+          <div style="padding:20px 24px">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px">
+              <div>
+                <div style="font-size:19px;font-weight:500;margin-bottom:4px" id="report-client-name">La Parrilla SRL</div>
+                <div style="font-size:12px;color:var(--text-muted)">Período: 1 de mayo al 31 de mayo de 2025</div>
+                <div style="font-size:12px;color:var(--text-muted)">Generado: 01/06/2025 · Estudio Contable M. Pereyra &amp; Asoc.</div>
+              </div>
+              <span class="badge badge-warn" style="font-size:12px;padding:5px 12px">⚠ Inconsistencias detectadas</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px">
+              <div style="background:var(--bg-secondary);border-radius:var(--radius);padding:14px">
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px">Total vendido</div>
+                <div style="font-size:19px;font-weight:500">$10.420.600</div>
+              </div>
+              <div style="background:var(--bg-secondary);border-radius:var(--radius);padding:14px">
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:5px">Total acreditado</div>
+                <div style="font-size:19px;font-weight:500">$10.214.800</div>
+              </div>
+              <div style="background:#FCEBEB;border-radius:var(--radius);padding:14px">
+                <div style="font-size:11px;color:#A32D2D;margin-bottom:5px">Diferencia no explicada</div>
+                <div style="font-size:19px;font-weight:500;color:#A32D2D">$87.400</div>
+              </div>
+            </div>
+
+            <div class="report-section-title">Detalle por medio de pago</div>
+            <table class="rtable" style="margin-bottom:22px">
+              <thead>
+                <tr><th>Plataforma</th><th>Vendido</th><th>Comisión aplicada</th><th>% real</th><th>Neto recibido</th><th>Diferencia</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Mercado Pago</td><td>$4.820.000</td><td>$192.320</td><td style="color:#A32D2D;font-weight:500">3.99% ⚠</td><td>$4.579.000</td><td style="color:#A32D2D;font-weight:500">-$24.100</td></tr>
+                <tr><td>Payway</td><td>$3.140.000</td><td>$91.060</td><td>2.90%</td><td>$3.048.940</td><td style="color:#3B6D11">$0</td></tr>
+                <tr><td>Pedidos Ya</td><td>$1.680.000</td><td>$285.600</td><td>17.0%</td><td>$1.394.400</td><td style="color:#3B6D11">$0</td></tr>
+                <tr><td>Rappi</td><td>$780.600</td><td>$140.508</td><td>18.0%</td><td>$640.092</td><td style="color:#3B6D11">$0</td></tr>
+              </tbody>
+            </table>
+
+            <div class="report-section-title">Acciones recomendadas</div>
+            <div class="action-item" style="background:#FCEBEB">
+              <i class="ti ti-circle-number-1" style="color:#A32D2D"></i>
+              <div style="font-size:13px;color:#A32D2D">Reclamar diferencial de comisión a Mercado Pago: <strong>$41.200</strong>. El contrato establece 3.49%; se aplicó 3.99% en 3 períodos de mayo.</div>
+            </div>
+            <div class="action-item" style="background:#FCEBEB">
+              <i class="ti ti-circle-number-2" style="color:#A32D2D"></i>
+              <div style="font-size:13px;color:#A32D2D">Solicitar certificado de retención IIBB a Banco Nación por <strong>$27.600</strong> (12/05). Sin comprobante no es computable como pago a cuenta.</div>
+            </div>
+            <div class="action-item" style="background:#FAEEDA">
+              <i class="ti ti-circle-number-3" style="color:#854F0B"></i>
+              <div style="font-size:13px;color:#854F0B">Verificar contracargo Rappi #C-2209 (<strong>$9.800</strong>) en extracto de junio. No figura en mayo.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end .content -->
+  </div><!-- end .main -->
+</div><!-- end .app -->
+
+<script>
+function showView(id, navEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+}
+
+function selectClient(el, name, sub) {
+  document.querySelectorAll('.client-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('topbar-title').textContent = name;
+  document.getElementById('topbar-sub').textContent = sub || '';
+  const ucn = document.getElementById('upload-client-name');
+  if (ucn) ucn.textContent = name;
+  const rcn = document.getElementById('report-client-name');
+  if (rcn) rcn.textContent = name;
+}
+
+function setPeriod(el) {
+  el.closest('.period-select').querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+const uploaded = {};
+function simulateUpload(key, zoneId, label, resultText) {
+  if (uploaded[key]) return;
+  const zone = document.getElementById(zoneId);
+  const orig = zone.innerHTML;
+  zone.innerHTML = '<i class="ti ti-loader" style="animation:spin 1s linear infinite"></i><div class="uz-title">Procesando...</div><div class="uz-sub">' + label + '</div>';
+
+  const statusEl = document.getElementById('upload-status');
+  statusEl.style.display = 'block';
+  statusEl.style.background = '#FAEEDA';
+  statusEl.style.color = '#854F0B';
+  statusEl.innerHTML = '<i class="ti ti-loader" style="vertical-align:-2px;margin-right:8px"></i>Normalizando ' + label + '...';
+
+  setTimeout(() => {
+    uploaded[key] = true;
+    zone.classList.add('done');
+    zone.innerHTML = '<i class="ti ti-check"></i><div class="uz-title">' + label + '</div><div class="uz-sub">' + resultText + '</div>';
+
+    const doneCount = Object.keys(uploaded).length;
+    const steps = ['step1','step2','step3','step4'];
+    for (let i = 0; i < Math.min(doneCount + 1, 4); i++) {
+      const s = document.getElementById(steps[i]);
+      if (s) {
+        s.className = 'step-circle ' + (i < doneCount ? 'done' : 'active-step');
+      }
+    }
+
+    if (doneCount >= 4) {
+      statusEl.style.background = '#EAF3DE';
+      statusEl.style.color = '#3B6D11';
+      statusEl.innerHTML = '<i class="ti ti-check" style="vertical-align:-2px;margin-right:8px"></i>Todas las fuentes procesadas · <strong>2.462 registros</strong> normalizados · <a href="#" onclick="showView(\'alerts\',document.querySelectorAll(\'.nav-item\')[2]);return false" style="color:#3B6D11;font-weight:500;margin-left:8px">Ver 5 inconsistencias detectadas →</a>';
+    } else {
+      statusEl.style.background = '#EAF3DE';
+      statusEl.style.color = '#3B6D11';
+      statusEl.innerHTML = '<i class="ti ti-check" style="vertical-align:-2px;margin-right:8px"></i>' + label + ' normalizado · ' + resultText;
+    }
+  }, 1400);
+}
+</script>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+</body>
+</html>
